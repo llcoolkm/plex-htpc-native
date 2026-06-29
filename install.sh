@@ -1,20 +1,21 @@
 #!/usr/bin/env bash
 #
-# plex-htpc-native — run Plex HTPC against your HOST Mesa instead of the
-# stale graphics stack bundled in the snap/flatpak.
+# plex-htpc-native — sail Plex HTPC atop yer HOST Mesa instead o' the
+# barnacle-crusted graphics stack stowed in the snap/flatpak. Aaarrr.
 #
-# Why: the Plex HTPC snap ships its own GPU userspace (graphics-core20 ->
-# mesa-core20, Mesa ~21.2.6 from 2021). On modern GPUs (e.g. AMD RDNA3.5
-# "Strix"/gfx1150, Radeon 880M/890M) that driver is too old: the UI renders
-# black or in fragments ("[Lightning] Shader has no implementation for render
-# target") and hardware decode fails ("radeonsi_drv_video.so init failed").
+# Why ye be cursed: the Plex HTPC snap hauls its own GPU userspace
+# (graphics-core20 -> mesa-core20, Mesa ~21.2.6 o' the year 2021). On a newer
+# GPU (e.g. AMD RDNA3.5 "Strix"/gfx1150, Radeon 880M/890M) that driver be too
+# old: the figurehead renders black or in shards ("[Lightning] Shader has no
+# implementation for render target") an' hardware decode founders
+# ("radeonsi_drv_video.so init failed").
 #
-# This script lifts Plex's own prebuilt payload out of the snap and runs it
-# natively, so libGL/libEGL/libva resolve to your host Mesa, while only the
-# genuinely-old, non-GPU support libs are supplied from a private compat dir.
+# This here script lifts Plex's own prebuilt booty out o' the snap an' runs it
+# natively, so libGL/libEGL/libva seek yer host Mesa, whilst only the
+# genuinely-ancient, non-GPU support libs be ferried from a private compat hold.
 #
-# Usage:
-#   ./install.sh                 # use an installed plex-htpc snap as the source
+# Orders:
+#   ./install.sh                 # plunder an installed plex-htpc snap for parts
 #   ./install.sh /path/to/dir    # use an already-extracted payload dir
 #   ./install.sh PlexHTPC-*.tar.bz2   # use a downloaded Plex tarball
 #
@@ -28,8 +29,8 @@ SRC=${1:-}
 say(){ printf '\033[1;33m==>\033[0m %s\n' "$*"; }
 die(){ printf '\033[1;31mERROR:\033[0m %s\n' "$*" >&2; exit 1; }
 
-# Libraries that MUST come from the host (the whole point of this exercise).
-# Anything matching these is never bundled; the host Mesa/DRM/VA stack wins.
+# Libs that MUST hail from the host (the whole point o' this voyage).
+# Aught matchin' these be never bundled; the host Mesa/DRM/VA crew wins the day.
 is_gpu_lib(){
   case "$1" in
     libEGL*|libGL*|libGLX*|libGLdispatch*|libOpenGL*|libgbm*|libglapi*|\
@@ -38,34 +39,34 @@ is_gpu_lib(){
   esac
 }
 
-# --- locate the payload -----------------------------------------------------
+# --- find the buried treasure (the payload) ---------------------------------
 TMPDIR_EXTRACT=
 if [ -z "$SRC" ]; then
   for d in /snap/plex-htpc/current /var/lib/snapd/snap/plex-htpc/current; do
     [ -e "$d/bin/Plex" ] && { SRC=$(readlink -f "$d"); break; }
   done
-  [ -n "$SRC" ] || die "No source given and no plex-htpc snap found. Either:
+  [ -n "$SRC" ] || die "No source given an' nary a plex-htpc snap in sight. Either:
   - install the snap once:  sudo snap install plex-htpc
-  - or pass a payload dir / Plex tarball:  ./install.sh PlexHTPC-*.tar.bz2"
+  - or hand me a payload dir / Plex tarball:  ./install.sh PlexHTPC-*.tar.bz2"
 elif [ -f "$SRC" ]; then
   TMPDIR_EXTRACT=$(mktemp -d)
-  say "Extracting $SRC ..."
+  say "Crackin' open the chest $SRC ..."
   tar -xf "$SRC" -C "$TMPDIR_EXTRACT"
   SRC=$(dirname "$(find "$TMPDIR_EXTRACT" -name Plex -path '*/bin/Plex' | head -1)")
   SRC=$(dirname "$SRC")
 fi
-[ -x "$SRC/bin/Plex" ] || die "Could not find bin/Plex under: $SRC"
-say "Payload source: $SRC"
+[ -x "$SRC/bin/Plex" ] || die "Couldn't spy bin/Plex under: $SRC (no booty here, matey)"
+say "Treasure be at: $SRC"
 
-# --- copy payload -----------------------------------------------------------
-say "Installing payload to $PREFIX (sudo) ..."
+# --- haul the payload aboard ------------------------------------------------
+say "Stowin' the payload at $PREFIX (sudo, by yer leave) ..."
 sudo mkdir -p "$PREFIX"
 sudo cp -a "$SRC/." "$PREFIX/"
 sudo rm -rf "$PREFIX/gnome-platform"          # empty in snap; host GNOME supplies it
 sudo chown -R "$(id -u):$(id -g)" "$PREFIX"
 
-# --- retire bundled GPU libs from lib/ so the host stack is used -------------
-say "Retiring bundled GPU libs (libva/libdrm/...) into lib/_disabled ..."
+# --- clap the bundled GPU libs in irons so the host crew steers --------------
+say "Clappin' the bundled GPU libs (libva/libdrm/...) in irons at lib/_disabled ..."
 mkdir -p "$PREFIX/lib/_disabled"
 for f in "$PREFIX"/lib/*; do
   b=$(basename "$f")
@@ -75,8 +76,8 @@ for f in "$PREFIX"/lib/*; do
   if is_gpu_lib "$b"; then mv "$f" "$PREFIX/lib/_disabled/"; fi
 done
 
-# --- build compat-lib: only the non-GPU libs the host has outgrown ----------
-say "Resolving missing non-GPU libraries into compat-lib ..."
+# --- stock the compat-lib dinghy: only non-GPU libs the host cast overboard --
+say "Roundin' up the missin' non-GPU libs into compat-lib ..."
 mkdir -p "$PREFIX/compat-lib"
 DONORS=( "$PREFIX/usr/lib/$ARCH" )
 DONORS+=( $(ls -d /snap/core2*/*/usr/lib/$ARCH 2>/dev/null || true) )
@@ -98,27 +99,27 @@ for pass in 1 2 3 4 5; do
   [ -z "$missing" ] && break
   for so in $missing; do
     if is_gpu_lib "$so"; then
-      echo "  ! $so is a host GPU lib and is missing on this system — install your distro's Mesa/libva." >&2
+      echo "  ! $so be a host GPU lib an' it's gone overboard — install yer distro's Mesa/libva, ye barnacle." >&2
       continue
     fi
     if real=$(find_lib "$so"); then
       cp -a "$real" "$PREFIX/compat-lib/"
       ln -sf "$(basename "$real")" "$PREFIX/compat-lib/$so"
-      echo "  + $so  <-  $real"
+      echo "  + hauled aboard $so  <-  $real"
     else
-      echo "  ? could not locate $so in any donor dir" >&2
+      echo "  ? couldn't find hide nor hair o' $so in any donor hold" >&2
     fi
   done
 done
 
-# --- launcher ---------------------------------------------------------------
-say "Writing launcher $PREFIX/plex-native.sh ..."
+# --- carve the helm (launcher) ----------------------------------------------
+say "Carvin' the helm $PREFIX/plex-native.sh ..."
 cat > "$PREFIX/plex-native.sh" <<EOF
 #!/bin/sh
-# Native Plex HTPC launcher — host Mesa / hardware decode. Generated by install.sh.
+# The helm o' native Plex HTPC — host Mesa / hardware decode. Carved by install.sh.
 BASE_DIR=$PREFIX
-# lib = Plex's own Qt/mpv; compat-lib = only the old non-GPU libs the host lacks.
-# usr/lib is DELIBERATELY excluded (it holds the old Mesa — let the host win).
+# lib = Plex's own Qt/mpv crew; compat-lib = only the old non-GPU libs the host lacks.
+# usr/lib be DELIBERATELY left ashore (it holds the old Mesa — let the host win).
 export LD_LIBRARY_PATH=\$BASE_DIR/lib:\$BASE_DIR/compat-lib:\$BASE_DIR:\$LD_LIBRARY_PATH
 export LC_ALL=C.UTF-8
 export QML_IMPORT_PATH=\$BASE_DIR/qml/:\$QML_IMPORT_PATH
@@ -136,21 +137,21 @@ export PLEX_STORAGE_INI_DIR=\$PLEX_USERDATA_DIR
 export PLEX_LOG_DIR=\$PLEX_USERDATA_DIR/Logs
 export PLEX_RESOURCE_PATH=\$BASE_DIR/resources
 export PLEX_MEDIA_SERVER_RESOURCES=\$BASE_DIR/resources
-# \$SNAP intentionally unset -> Plex won't pin LIBVA_DRIVERS_PATH to its old driver
+# \$SNAP left unset on purpose -> Plex won't chain LIBVA_DRIVERS_PATH to its old cursed driver
 [ -z "\$PLEX_KEEP_SESSION_MANAGER" ] && unset SESSION_MANAGER
 exec "\$BASE_DIR"/bin/Plex "\$@"
 EOF
 chmod +x "$PREFIX/plex-native.sh"
 
-# --- migrate existing snap config (login/library) ---------------------------
+# --- ferry yer existing snap config (login/library) ashore ------------------
 if [ -d "$HOME/snap/plex-htpc/common" ] && [ ! -e "$USERDATA/Plex Media Server" ]; then
-  say "Migrating existing snap config -> $USERDATA ..."
+  say "Ferryin' yer snap config ashore -> $USERDATA ..."
   mkdir -p "$USERDATA"
   rsync -a "$HOME/snap/plex-htpc/common/" "$USERDATA/"
 fi
 
-# --- desktop entry ----------------------------------------------------------
-say "Installing app-grid entry ..."
+# --- nail up the tavern sign (desktop entry) --------------------------------
+say "Nailin' up the app-grid sign ..."
 APPS="$HOME/.local/share/applications"; mkdir -p "$APPS"
 ICON="$PREFIX/meta/gui/icon.png"; [ -e "$ICON" ] || ICON=plex
 cat > "$APPS/plex-htpc-native.desktop" <<EOF
@@ -170,13 +171,13 @@ update-desktop-database "$APPS" 2>/dev/null || true
 
 cat <<EOF
 
-$(say "Done.")
-  Launch:        $PREFIX/plex-native.sh   (or "Plex HTPC" in your app grid)
-  Verify host Mesa is in use, after playing something:
+$(say "Done, an' a fine haul it be. Aaarrr.")
+  Set sail:      $PREFIX/plex-native.sh   (or "Plex HTPC" in yer app grid)
+  Confirm host Mesa steers the ship, after ye play somethin':
       grep -i 'GL_RENDERER' "$USERDATA/Logs/Plex HTPC.log"
-  You can now retire the snap (config already migrated):
+  Ye may now scuttle the snap (yer config be safe ashore):
       sudo snap remove plex-htpc
 
-Steam users: edit your non-Steam shortcut so Target/StartIn point at
-  $PREFIX/plex-native.sh  and  $PREFIX/  (do it with Steam closed).
+Steam crew: re-aim yer non-Steam shortcut so Target/StartIn point at
+  $PREFIX/plex-native.sh  an'  $PREFIX/  (do it with Steam CLOSED, savvy?).
 EOF

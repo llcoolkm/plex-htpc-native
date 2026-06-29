@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Repoint a Steam *non-Steam* shortcut at a new Exe/StartDir/icon.
+"""Re-aim a Steam *non-Steam* shortcut at a new Exe/StartDir/icon. Aaarrr.
 
-Edits Steam's binary shortcuts.vdf in place (with a .bak backup). Run with
-Steam CLOSED, otherwise Steam overwrites the file on exit.
+Carves Steam's binary shortcuts.vdf in place (leavin' a .bak in the bilge).
+Run with Steam CLOSED, else that mutinous deckhand overwrites yer work on exit.
 
 Example:
   python3 tools/steam-shortcut.py --name "Plex HTPC" \
@@ -63,7 +63,7 @@ def main():
 
     vdfs = [a.vdf] if a.vdf else find_vdfs()
     if not vdfs:
-        sys.exit('No shortcuts.vdf found. Add the shortcut in Steam once, or pass --vdf.')
+        sys.exit('Nary a shortcuts.vdf in any port. Add the shortcut in Steam once, or pass --vdf.')
 
     q = lambda s: s if s.startswith('"') else '"%s"' % s
     changed_any = False
@@ -84,13 +84,13 @@ def main():
         if hit:
             shutil.copy2(path, '%s.bak.%d' % (path, int(time.time())))
             open(path, 'wb').write(b'\x00shortcuts\x00' + ser(sc) + b'\x08\x08')
-            print('updated:', path)
+            print('re-aimed:', path)
             changed_any = True
         else:
-            print('no "%s" shortcut in %s' % (a.name, path))
+            print('no "%s" shortcut aboard %s' % (a.name, path))
     if not changed_any:
-        sys.exit('Nothing updated. Is the AppName exactly "%s"?' % a.name)
-    print('Done. Restart Steam to load the change.')
+        sys.exit('Nothin\' re-aimed, ye scallywag. Be the AppName exactly "%s"?' % a.name)
+    print('Done. Restart Steam to load yer new bearings. Aaarrr.')
 
 if __name__ == '__main__':
     main()
